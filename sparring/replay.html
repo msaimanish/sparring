@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sparring · Haven defence</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;padding:24px;max-width:1280px;color:#e6eef5;background:#0a1018;font:15px/1.45 system-ui}
+header,.row,.timeline,.legend{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header,.row{justify-content:space-between}header{padding-bottom:18px;border-bottom:1px solid #2a3643}
+.brand{font-size:18px;letter-spacing:3px;font-weight:850;font-style:italic}.brand b{color:#68ecd3}
+h1{margin:20px 0 5px;font-size:30px;letter-spacing:-1px}h2{font-size:17px;margin:0 0 12px}
+small,.legend,p{font-size:13px;color:#a7bacd}p{margin:5px 0 12px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:20px;margin-top:16px}
+article,aside{border:1px solid #283543;background:#101a25;border-radius:12px;padding:18px}
+article{display:flex;flex-direction:column;justify-content:space-between}
+select,button{background:#182637;color:inherit;border:1px solid #395067;font:inherit;padding:9px;border-radius:6px;max-width:100%;cursor:pointer}
+button{background:#61e2c9;color:#071820;font-weight:700;min-width:80px}
+input{accent-color:#61e2c9;cursor:pointer}input[type=range]{flex:1;min-width:70px}
+canvas{display:block;cursor:crosshair;width:100%;max-width:clamp(435px,calc(100vh - 340px),760px);margin:auto;aspect-ratio:1}
+.legend{gap:12px}.mint{color:#69ecd1}.gold{color:#ffbb71}
+time,output,.num{font:14px ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.timeline{padding-top:12px;border-top:1px solid #2a3643}
+.line{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid #233141}
+.line i{color:#0b1b22;background:#69ecd1;text-align:center;font:bold 13px/25px system-ui;border-radius:6px}
+.dim{opacity:.6}.dim i{background:#8097ae}.events{max-height:278px;overflow:auto}
+.events .line{grid-template-columns:46px 1fr auto;font-size:13px}
+aside h2:not(:first-child){margin-top:22px}footer{margin-top:18px}
+@media(max-width:850px){main{grid-template-columns:1fr}body{padding:12px}canvas{max-width:100%}article,aside{padding:12px}}
+</style>
+<header><div class="brand"><b>//</b> SPARRING</div><small>HAVEN &nbsp; / &nbsp; DEFENSIVE REPLAY</small></header>
+<div class="row"><div><h1>What the defence knows</h1><p id="summary"></p></div>
+<select id="match" aria-label="Defending team and round"></select></div>
+<main><article>
+<div class="row"><div class="legend"><span class="mint">● Defenders</span><span class="gold">◇ Recent sightings</span></div>
+<div class="legend"><label><input type="checkbox" id="labels" checked> Areas</label><label><input type="checkbox" id="links"> Routes</label></div></div>
+<canvas width="1440" height="1440" id="map" aria-label="Haven training positions and current defender areas"></canvas>
+<small id="area" style="display:block;text-align:center;margin-bottom:8px">Select a location to inspect the nearest area</small><div class="timeline"><button id="play">Play 2×</button><input type="range" min="0" value="0" id="clock" aria-label="Replay tick"><output id="stamp"></output></div>
+</article><aside>
+<h2 id="side"></h2><p id="alive"></p><div id="players"></div>
+<h2>Recent information</h2><p>Latest 12 observations within 20 seconds</p><div class="events" id="facts"></div>
+</aside></main>
+<footer><p>Positions snap to area centres and expire after 4 seconds. Sightings are inferred within the same area or between connected areas with repeated combat. They can miss long angles or cross walls. Casts show the caster's area. The background shows movement across training games. Routes are approximate and overlapping floors share a location.</p></footer>
+<script>
+const data=/*BUNDLE*/;
+const el=id=>document.getElementById(id), ctx=el('map').getContext('2d');
+const {centres,names,rounds,edges}=data;
+const unit=(centres[0][0]-centres[2][0])/88;
+const positions=centres.map(([x,y])=>[(16+(centres[0][0]-x)/unit)*12,(50+(y-centres[0][1])/unit)*12]);
+const bg=document.createElement('canvas');bg.width=bg.height=400;
+const bc=bg.getContext('2d'), img=bc.createImageData(400,400), pixels=atob(data.density);
+for(let i=0;i<pixels.length;i++){const v=pixels.charCodeAt(i);img.data.set([86,139,174,v],i*4)}
+bc.putImageData(img,0,0);
+const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+const count=(n,noun)=>n+' '+noun+(n===1?'':'s');
+const stat=data.stats.train;
+el('summary').textContent=names.length+' areas · '+stat.matches+' training matches · '+stat.samples.toLocaleString()+' position samples';
+rounds.forEach((r,i)=>el('match').add(new Option(r.team+' · '+r.date+' · R'+r.number,i)));
+function text(str,x,y,color,size){
+ ctx.fillStyle=color;ctx.font='bold '+size+'px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';
+ ctx.lineWidth=7;ctx.strokeStyle='#0b1420';ctx.strokeText(str,x,y);ctx.fillText(str,x,y)
+}
+function draw(f){
+ ctx.clearRect(0,0,1440,1440);ctx.drawImage(bg,0,0,1440,1440);
+ if(el('links').checked) for(const [a,b] of edges){
+ ctx.strokeStyle='#a0d6ef88';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(...positions[a]);ctx.lineTo(...positions[b]);ctx.stroke()}
+ positions.forEach(([x,y],i)=>{
+ if(i<3){ctx.fillStyle='#0f2539cb';ctx.fillRect(x-32,y-32,64,64);text(names[i][0],x,y,'#fff',40)}
+ else if(el('labels').checked)text(names[i],x,y,'#d2e1ed',25)
+ });
+ for(const k of f.known.filter(k=>k.kind==='sight')){
+ const [x,y]=positions[k.area];ctx.save();ctx.translate(x+30,y-33);ctx.rotate(Math.PI/4);
+ ctx.lineWidth=5;ctx.strokeStyle='#ffbb71';ctx.strokeRect(-12,-12,24,24);ctx.restore()
+ }
+ const group={};f.areas.forEach((a,i)=>{if(a>=0&&f.alive[i])(group[a]??=[]).push(i+1)});
+ for(const [a,ids] of Object.entries(group)){
+ const [x,y]=positions[a];ids.forEach((id,i)=>{
+ const u=x+(i-(ids.length-1)/2)*43;ctx.beginPath();ctx.arc(u,y+36,22,0,Math.PI*2);
+ ctx.fillStyle='#69ecd1';ctx.fill();ctx.strokeStyle='#0a1018';ctx.lineWidth=3;ctx.stroke();
+ ctx.fillStyle='#061318';ctx.font='bold 27px system-ui';ctx.fillText(id,u,y+36)})}
+}
+function refresh(){
+ const r=rounds[el('match').selectedIndex], idx=+el('clock').value,f=r.frames[idx];
+ el('side').textContent=r.team+' · Defence';
+ el('stamp').textContent=fmt(f.t)+' / '+fmt(r.frames.at(-1).t);
+ el('alive').textContent=count(f.alive.filter(Boolean).length,'defender')+' · '+count(f.attackers,'attacker')+' alive';
+ el('players').innerHTML=f.areas.map((a,i)=>{
+ const active=f.alive[i]&&a>=0;
+ return '<div class="line '+(active?'':'dim')+'"><i>'+(i+1)+'</i><span>'+(!f.alive[i]?'Eliminated':names[a]??'Unknown')+'</span><small>'+(active?f.ages[i].toFixed(1)+'s ago':'—')+'</small></div>'}).join('');
+ el('facts').innerHTML=f.known.slice().reverse().map(k=>'<div class="line"><time>'+fmt(k.t)+'</time><span class="'+(k.kind==='sight'?'gold':'')+'">'+(k.kind==='sight'?'Inferred sighting':k.kind)+'</span><small>'+names[k.area]+'</small></div>').join('')||'<p>No observations yet.</p>';
+ draw(f)
+}
+let timer;
+function stop(){clearInterval(timer);timer=null;el('play').textContent='Play 2×'}
+function select(){stop();const r=rounds[el('match').selectedIndex];el('clock').max=r.frames.length-1;el('clock').value=0;refresh()}
+el('play').onclick=()=>{
+ if(timer)return stop();const c=el('clock');if(c.value===c.max){c.value=0;refresh()}
+ el('play').textContent='Pause';timer=setInterval(()=>{c.stepUp();refresh();if(c.value===c.max)stop()},1000)
+};
+el('map').onclick=e=>{
+ const rect=el('map').getBoundingClientRect();
+ const x=(e.clientX-rect.left)*1440/rect.width,y=(e.clientY-rect.top)*1440/rect.height;
+ const distances=positions.map(([u,v])=>Math.hypot(x-u,y-v));
+ const d=Math.min(...distances),i=distances.indexOf(d);
+ const connected=edges.filter(pair=>pair.includes(i)).map(([a,b])=>names[a===i?b:a]);
+ el('area').textContent=d*unit/12>1200?'Outside mapped areas':names[i]+' → '+connected.join(' · ');
+};
+el('clock').oninput=refresh;el('match').onchange=select;el('labels').onchange=el('links').onchange=refresh;select();
+</script></html>

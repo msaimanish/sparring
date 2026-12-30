@@ -20,3 +20,6 @@ packages = ["sparring"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = [".", "tests"]
+
+[tool.setuptools.package-data]
+sparring = ["replay.html"]
