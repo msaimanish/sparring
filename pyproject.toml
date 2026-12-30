@@ -1,0 +1,22 @@
+[project]
+name = "sparring"
+version = "0.1.0"
+description = "Rehearse a VALORANT attack against defenders that react"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = ["numpy>=2.0", "zstandard>=0.23"]
+
+[project.optional-dependencies]
+model = ["torch>=2.6", "onnx"]
+dev = ["pytest>=8"]
+
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["sparring"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = [".", "tests"]

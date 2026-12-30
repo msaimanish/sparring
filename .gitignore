@@ -1,0 +1,20 @@
+# Hackathon data: licensed, must never be committed
+stl-hackathon-2026-grid-starter/
+*.zst
+*.jsonl
+!tests/mini_feed.jsonl
+!tests/mini_supplement.jsonl
+*.parquet
+*.sqlite
+*.duckdb
+*.pkl
+*.pt
+*.onnx
+data/
+web/public/data/
+.venv/
+__pycache__/
+node_modules/
+dist/
+.pytest_cache/
+*.egg-info/
