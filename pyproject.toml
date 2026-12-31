@@ -8,7 +8,8 @@ dependencies = ["numpy>=2.0", "zstandard>=0.23"]
 
 [project.optional-dependencies]
 model = ["torch>=2.6", "onnx"]
-dev = ["pytest>=8"]
+api = ["fastapi>=0.115", "uvicorn>=0.34"]
+dev = ["pytest>=8", "httpx>=0.28"]
 
 [build-system]
 requires = ["setuptools>=75"]

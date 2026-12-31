@@ -25,3 +25,17 @@ dist/
 .env
 .idea/
 .DS_Store
+
+# Private validation summaries and model artifacts
+/docs/results.md
+*.pth
+*.ckpt
+*.safetensors
+*.torchscript
+*.ptl
+*.joblib
+*.pickle
+*.weights
+*.tflite
+*.mlpackage/
+*.mlmodel
